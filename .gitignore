@@ -1,0 +1,39 @@
+# CMake outputs: keep only the firmware used when switching branches.
+build/*
+!build/Debug/
+build/Debug/*
+!build/Debug/*.elf
+!build/Debug/*.hex
+
+/Debug/
+/Release/
+*.o
+*.obj
+*.d
+*.su
+*.bin
+*.map
+*.list
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+.ninja_deps
+.ninja_log
+
+# CubeMX temporary files
+mx.scratch/
+
+# Operating system files
+Thumbs.db
+.DS_Store
+
+# Report outputs
+report/build/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc

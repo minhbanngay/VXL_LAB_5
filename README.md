@@ -7,7 +7,9 @@ Repo: https://github.com/minhbanngay/VXL_LAB_5
 Nhánh `main` chứa bộ khung STM32CubeMX do người dùng generate. Cấu hình GPIO,
 ADC1, USART2 và ngắt đã được đối chiếu với PDF Lab 5 (trang 9–14).
 Nhánh `exercise/01` triển khai UART loop-back và LED nhấp nháy theo mục 4,
-Program 1.1–1.2 (trang 12). Phần đọc ADC và hai FSM sẽ được làm ở các bước sau.
+Program 1.1–1.2 (trang 12).
+Nhánh `exercise/02` triển khai đọc ADC và gửi số đo ra terminal theo mục 5,
+Program 1.3 (trang 12–13). Hai FSM của giao thức sẽ được làm ở bước sau.
 Report chỉ được làm sau khi hoàn thành bài và có yêu cầu riêng.
 
 ## Phần 1 — UART loop-back
@@ -31,6 +33,40 @@ Kiểm tra trên Proteus:
    hiện với dữ liệu thực sự nhận về từ STM32.
 
 Bước này trả lại từng byte bất kỳ, chưa phân tích lệnh `!RST#` hoặc `!OK#`.
+
+## Phần 2 — Đọc ADC và gửi qua UART
+
+Ở `exercise/02`, `main.c` chạy bài thử ADC thay cho bài thử loop-back. Code
+giữ cách đọc `HAL_ADC_GetValue()`, chuyển số bằng `sprintf()`, gửi bằng
+`HAL_UART_Transmit()` và chờ 500 ms như Program 1.3.
+
+- Sau khởi tạo ngoại vi, calibration bằng `HAL_ADCEx_Calibration_Start()`, rồi
+  bắt đầu chuyển đổi bằng `HAL_ADC_Start()`. Hai bước này bổ sung cho đoạn trích
+  trong PDF để ADC thực sự hoạt động. Continuous đã bật nên chỉ cần start một lần.
+- Mỗi vòng lặp đảo LED PA5, đợi kết quả ADC tối đa 10 ms bằng
+  `HAL_ADC_PollForConversion()`, rồi đọc giá trị vào `ADC_value` khi thành công.
+- `sprintf(str, "%lu\r\n", (unsigned long)ADC_value)` ghi số dưới dạng ký tự
+  thập phân vào `str[16]`, kèm ký tự kết thúc dòng. Kết quả trả về là số byte cần gửi.
+- `HAL_UART_Transmit()` gửi đúng số byte đó; `HAL_Delay(500)` tạo khoảng nghỉ
+  nửa giây trước vòng lặp tiếp theo. Chu kỳ thực tế có cộng thêm thời gian xử lý
+  và truyền UART.
+
+Kiểm tra trên Proteus:
+
+1. Stop mô phỏng, nạp lại `build/Debug/LAB_5.hex` của branch `exercise/02`, rồi Run.
+2. Giữ terminal 9600–8N1; không cần gõ lệnh, số ADC tự xuất hiện khoảng mỗi nửa giây.
+3. Xoay biến trở RV1 và quan sát voltmeter cùng số ADC. Với nguồn analog 3.3 V:
+
+   | Điện áp PA0 | Số ADC dự kiến |
+   |---|---|
+   | 0 V | Gần 0 |
+   | 1.65 V | Khoảng 2047–2048 |
+   | 3.3 V | Gần 4095 |
+
+4. Nếu số mới ghi đè trên cùng một dòng, bật Auto Line Feed trong menu chuột phải
+   của Virtual Terminal để xuống dòng khi nhận ký tự carriage return (`\r`).
+
+Nhánh `exercise/01` vẫn giữ nguyên bài thử loop-back để kiểm tra riêng UART.
 
 ## Yêu cầu từ PDF
 
@@ -76,8 +112,8 @@ trong khoảng 0–3.3 V. Tham khảo
 [datasheet STM32F103x4/x6 của ST, mục 5.3.18](https://www.st.com/resource/en/datasheet/stm32f103c6.pdf).
 
 Ở `exercise/01`, UART đã đăng ký nhận byte đầu và nhận lại trong callback.
-Phần ADC hiện chỉ được khởi tạo bởi CubeMX. Ở bước đọc ADC sẽ bổ sung calibration,
-khởi động chuyển đổi và chờ conversion hoàn tất trước khi lấy giá trị.
+Ở `exercise/02`, đã bổ sung calibration, khởi động ADC và chờ conversion hoàn tất
+trước khi lấy giá trị. Các chân và cấu hình CubeMX được giữ như bộ khung ban đầu.
 
 ## Cấu trúc
 

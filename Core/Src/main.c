@@ -22,6 +22,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
+#include <stdio.h>
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,7 +48,8 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 
-uint8_t temp = 0;
+uint32_t ADC_value = 0;
+char str[16];
 
 /* USER CODE END PV */
 
@@ -61,15 +64,6 @@ static void MX_USART2_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
-{
-  if (huart->Instance == USART2)
-  {
-    HAL_UART_Transmit(&huart2, &temp, 1, 50);
-    HAL_UART_Receive_IT(&huart2, &temp, 1);
-  }
-}
 
 /* USER CODE END 0 */
 
@@ -106,7 +100,15 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
-  HAL_UART_Receive_IT(&huart2, &temp, 1);
+  if (HAL_ADCEx_Calibration_Start(&hadc1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  if (HAL_ADC_Start(&hadc1) != HAL_OK)
+  {
+    Error_Handler();
+  }
 
   /* USER CODE END 2 */
 
@@ -118,6 +120,14 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
     HAL_GPIO_TogglePin(LED_YELLOW_GPIO_Port, LED_YELLOW_Pin);
+
+    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
+    {
+      ADC_value = HAL_ADC_GetValue(&hadc1);
+      int length = sprintf(str, "%lu\r\n", (unsigned long)ADC_value);
+      HAL_UART_Transmit(&huart2, (uint8_t *)str, (uint16_t)length, 1000);
+    }
+
     HAL_Delay(500);
   }
   /* USER CODE END 3 */

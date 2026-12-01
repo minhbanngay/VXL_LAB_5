@@ -6,8 +6,31 @@ Repo: https://github.com/minhbanngay/VXL_LAB_5
 
 Nhánh `main` chứa bộ khung STM32CubeMX do người dùng generate. Cấu hình GPIO,
 ADC1, USART2 và ngắt đã được đối chiếu với PDF Lab 5 (trang 9–14).
-Chưa triển khai UART loop-back, đọc ADC hoặc hai FSM của bài.
+Nhánh `exercise/01` triển khai UART loop-back và LED nhấp nháy theo mục 4,
+Program 1.1–1.2 (trang 12). Phần đọc ADC và hai FSM sẽ được làm ở các bước sau.
 Report chỉ được làm sau khi hoàn thành bài và có yêu cầu riêng.
+
+## Phần 1 — UART loop-back
+
+Code ứng dụng của bước này nằm trong các khối USER CODE của `Core/Src/main.c`:
+
+- `temp` là biến 1 byte chứa ký tự vừa nhận.
+- Sau khi khởi tạo UART, `HAL_UART_Receive_IT(&huart2, &temp, 1)` đăng ký nhận
+  một byte bằng ngắt, không giữ CPU đứng chờ ký tự.
+- Khi nhận đủ một byte, HAL gọi `HAL_UART_RxCpltCallback()`. Callback kiểm tra
+  USART2, gửi lại byte đó rồi đăng ký nhận byte kế tiếp, đúng thứ tự trong PDF.
+- Vòng lặp chính đảo PA5 rồi chờ 500 ms. LED có chu kỳ sáng/tắt đầy đủ 1 giây;
+  ngắt UART vẫn được xử lý khi vòng lặp chính đang ở `HAL_Delay()`.
+
+Kiểm tra trên Proteus:
+
+1. Nạp `build/Debug/LAB_5.hex`, nối PA2 → RXD và PA3 ← TXD của Virtual Terminal.
+2. Terminal đặt 9600 baud, 8 data bits, no parity, 1 stop bit.
+3. Run: LED PA5 đổi trạng thái mỗi 500 ms; gõ `abc123` và quan sát STM32 gửi trả
+   lại đúng các ký tự. Tắt local echo nếu đang bật để phân biệt ký tự terminal tự
+   hiện với dữ liệu thực sự nhận về từ STM32.
+
+Bước này trả lại từng byte bất kỳ, chưa phân tích lệnh `!RST#` hoặc `!OK#`.
 
 ## Yêu cầu từ PDF
 
@@ -52,10 +75,9 @@ ADC STM32F103 là **12 bit**, mã trả về **0–4095**, có 4096 mức; PDF n
 trong khoảng 0–3.3 V. Tham khảo
 [datasheet STM32F103x4/x6 của ST, mục 5.3.18](https://www.st.com/resource/en/datasheet/stm32f103c6.pdf).
 
-Khi triển khai firmware cần khởi động nhận byte đầu bằng
-`HAL_UART_Receive_IT()`, rồi đăng ký nhận lại trong callback. Đọc ADC cần khởi
-động chuyển đổi; nên calibration trước và chờ conversion hoàn tất trước khi lấy
-giá trị. Các lời gọi này hiện chưa có vì `main.c` vẫn là bộ khung CubeMX.
+Ở `exercise/01`, UART đã đăng ký nhận byte đầu và nhận lại trong callback.
+Phần ADC hiện chỉ được khởi tạo bởi CubeMX. Ở bước đọc ADC sẽ bổ sung calibration,
+khởi động chuyển đổi và chờ conversion hoàn tất trước khi lấy giá trị.
 
 ## Cấu trúc
 

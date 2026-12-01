@@ -10,3 +10,4 @@ volatile uint8_t buffer_overflow = 0;
 uint8_t command_flag = 0;
 uint8_t command_data = CMD_NONE;
 uint32_t ADC_value = 0;
+uint8_t send_count = 0;

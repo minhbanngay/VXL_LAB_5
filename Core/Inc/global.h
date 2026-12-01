@@ -23,5 +23,6 @@ extern volatile uint8_t buffer_overflow;
 extern uint8_t command_flag;
 extern uint8_t command_data;
 extern uint32_t ADC_value;
+extern uint8_t send_count;
 
 #endif

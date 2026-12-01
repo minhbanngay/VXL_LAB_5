@@ -22,7 +22,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
-#include <stdio.h>
+#include "global.h"
+#include "command_parser.h"
+#include "uart_communication.h"
 
 /* USER CODE END Includes */
 
@@ -48,8 +50,7 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 
-uint32_t ADC_value = 0;
-char str[16];
+static uint32_t led_tick = 0;
 
 /* USER CODE END PV */
 
@@ -64,6 +65,29 @@ static void MX_USART2_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance != USART2) return;
+
+  uint8_t next = index_buffer + 1;
+  if (next >= MAX_BUFFER_SIZE) next = 0;
+
+  if (next != index_read)
+  {
+    buffer[index_buffer] = temp;
+    index_buffer = next;
+    buffer_flag = 1;
+  }
+
+  if (next == index_read)
+  {
+    buffer_overflow = 1;
+    buffer_flag = 1;
+  }
+
+  HAL_UART_Receive_IT(&huart2, &temp, 1);
+}
 
 /* USER CODE END 0 */
 
@@ -100,12 +124,18 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
-  /* Start continuous conversion for the ADC test in the PDF. */
+  /* Keep the continuous ADC startup already verified in Proteus. */
   if (HAL_ADC_Start(&hadc1) != HAL_OK)
   {
     HAL_UART_Transmit(&huart2, (uint8_t *)"ADC start error\r\n", 17, 1000);
     Error_Handler();
   }
+
+  if (HAL_UART_Receive_IT(&huart2, &temp, 1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  led_tick = HAL_GetTick();
 
   /* USER CODE END 2 */
 
@@ -116,20 +146,18 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    HAL_GPIO_TogglePin(LED_YELLOW_GPIO_Port, LED_YELLOW_Pin);
-
-    if (HAL_ADC_PollForConversion(&hadc1, 10) != HAL_OK)
+    if (buffer_flag == 1)
     {
-      HAL_UART_Transmit(&huart2, (uint8_t *)"ADC timeout\r\n", 13, 1000);
-      HAL_Delay(500);
-      continue;
+      command_parser_fsm();
     }
 
-    ADC_value = HAL_ADC_GetValue(&hadc1);
-    int length = sprintf(str, "%lu\r\n", (unsigned long)ADC_value);
-    HAL_UART_Transmit(&huart2, (uint8_t *)str, (uint16_t)length, 1000);
+    uart_communication_fsm();
 
-    HAL_Delay(500);
+    if (HAL_GetTick() - led_tick >= 500)
+    {
+      led_tick = HAL_GetTick();
+      HAL_GPIO_TogglePin(LED_YELLOW_GPIO_Port, LED_YELLOW_Pin);
+    }
   }
   /* USER CODE END 3 */
 }

@@ -4,17 +4,16 @@ Repo: https://github.com/minhbanngay/VXL_LAB_5
 
 ## Trạng thái
 
-Nhánh `main` chứa bộ khung STM32CubeMX do người dùng generate. Cấu hình GPIO,
-ADC1, USART2 và ngắt đã được đối chiếu với PDF Lab 5 (trang 9–14).
-Nhánh `exercise/01` triển khai UART loop-back và LED nhấp nháy theo mục 4,
-Program 1.1–1.2 (trang 12).
-Nhánh `exercise/02` triển khai đọc ADC và gửi số đo ra terminal theo mục 5,
-Program 1.3 (trang 12–13). Hai FSM của giao thức sẽ được làm ở bước sau.
+Tiếp tục triển khai toàn bộ Lab 5 trên **một nhánh `main`**, không tách thêm
+branch exercise. Cấu hình GPIO, ADC1, USART2 và ngắt đã được đối chiếu với PDF
+Lab 5 (trang 9–14). Đã kiểm tra UART loop-back theo Program 1.1–1.2; chương trình
+hiện tại đọc ADC và gửi số đo theo Program 1.3. Hai FSM sẽ được làm ở bước sau.
 Report chỉ được làm sau khi hoàn thành bài và có yêu cầu riêng.
 
 ## Phần 1 — UART loop-back
 
-Code ứng dụng của bước này nằm trong các khối USER CODE của `Core/Src/main.c`:
+Bước thử này đã được thực hiện trước phần ADC, theo các khối USER CODE trong
+`Core/Src/main.c` của Program 1.1–1.2:
 
 - `temp` là biến 1 byte chứa ký tự vừa nhận.
 - Sau khi khởi tạo UART, `HAL_UART_Receive_IT(&huart2, &temp, 1)` đăng ký nhận
@@ -36,13 +35,14 @@ Bước này trả lại từng byte bất kỳ, chưa phân tích lệnh `!RST#
 
 ## Phần 2 — Đọc ADC và gửi qua UART
 
-Ở `exercise/02`, `main.c` chạy bài thử ADC thay cho bài thử loop-back. Code
+Hiện tại `main.c` chạy bài thử ADC thay cho bài thử loop-back. Code
 giữ cách đọc `HAL_ADC_GetValue()`, chuyển số bằng `sprintf()`, gửi bằng
 `HAL_UART_Transmit()` và chờ 500 ms như Program 1.3.
 
-- Sau khởi tạo ngoại vi, calibration bằng `HAL_ADCEx_Calibration_Start()`, rồi
-  bắt đầu chuyển đổi bằng `HAL_ADC_Start()`. Hai bước này bổ sung cho đoạn trích
-  trong PDF để ADC thực sự hoạt động. Continuous đã bật nên chỉ cần start một lần.
+- Sau khởi tạo ngoại vi, bắt đầu chuyển đổi bằng `HAL_ADC_Start()`. Continuous
+  đã bật nên chỉ cần start một lần. Bản thử Proteus không gọi calibration trước
+  vòng lặp: ở bản trước, lỗi calibration có thể đưa chương trình vào
+  `Error_Handler()` khiến LED sáng liên tục và terminal không có số liệu.
 - Mỗi vòng lặp đảo LED PA5, đợi kết quả ADC tối đa 10 ms bằng
   `HAL_ADC_PollForConversion()`, rồi đọc giá trị vào `ADC_value` khi thành công.
 - `sprintf(str, "%lu\r\n", (unsigned long)ADC_value)` ghi số dưới dạng ký tự
@@ -53,7 +53,7 @@ giữ cách đọc `HAL_ADC_GetValue()`, chuyển số bằng `sprintf()`, gửi
 
 Kiểm tra trên Proteus:
 
-1. Stop mô phỏng, nạp lại `build/Debug/LAB_5.hex` của branch `exercise/02`, rồi Run.
+1. Stop mô phỏng, nạp lại `build/Debug/LAB_5.hex` của nhánh `main`, rồi Run.
 2. Giữ terminal 9600–8N1; không cần gõ lệnh, số ADC tự xuất hiện khoảng mỗi nửa giây.
 3. Xoay biến trở RV1 và quan sát voltmeter cùng số ADC. Với nguồn analog 3.3 V:
 
@@ -66,7 +66,10 @@ Kiểm tra trên Proteus:
 4. Nếu số mới ghi đè trên cùng một dòng, bật Auto Line Feed trong menu chuột phải
    của Virtual Terminal để xuống dòng khi nhận ký tự carriage return (`\r`).
 
-Nhánh `exercise/01` vẫn giữ nguyên bài thử loop-back để kiểm tra riêng UART.
+Nếu ADC không khởi động được, terminal báo `ADC start error`. Nếu không có kết
+quả chuyển đổi trong thời gian chờ, terminal báo `ADC timeout` và vòng lặp vẫn
+tiếp tục nhấp nháy LED rồi thử đọc lại. Nhờ vậy lỗi ADC không còn bị bỏ qua với
+một terminal trống.
 
 ## Yêu cầu từ PDF
 
@@ -111,9 +114,9 @@ ADC STM32F103 là **12 bit**, mã trả về **0–4095**, có 4096 mức; PDF n
 trong khoảng 0–3.3 V. Tham khảo
 [datasheet STM32F103x4/x6 của ST, mục 5.3.18](https://www.st.com/resource/en/datasheet/stm32f103c6.pdf).
 
-Ở `exercise/01`, UART đã đăng ký nhận byte đầu và nhận lại trong callback.
-Ở `exercise/02`, đã bổ sung calibration, khởi động ADC và chờ conversion hoàn tất
-trước khi lấy giá trị. Các chân và cấu hình CubeMX được giữ như bộ khung ban đầu.
+Ở bước loop-back, UART đăng ký nhận byte đầu và nhận lại trong callback. Ở bước
+ADC hiện tại, khởi động ADC và chờ conversion hoàn tất trước khi lấy giá trị.
+Các chân và cấu hình CubeMX được giữ như bộ khung ban đầu.
 
 ## Cấu trúc
 

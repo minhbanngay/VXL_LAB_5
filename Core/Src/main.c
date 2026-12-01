@@ -100,13 +100,10 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
-  if (HAL_ADCEx_Calibration_Start(&hadc1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
+  /* Start continuous conversion for the ADC test in the PDF. */
   if (HAL_ADC_Start(&hadc1) != HAL_OK)
   {
+    HAL_UART_Transmit(&huart2, (uint8_t *)"ADC start error\r\n", 17, 1000);
     Error_Handler();
   }
 
@@ -121,12 +118,16 @@ int main(void)
     /* USER CODE BEGIN 3 */
     HAL_GPIO_TogglePin(LED_YELLOW_GPIO_Port, LED_YELLOW_Pin);
 
-    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
+    if (HAL_ADC_PollForConversion(&hadc1, 10) != HAL_OK)
     {
-      ADC_value = HAL_ADC_GetValue(&hadc1);
-      int length = sprintf(str, "%lu\r\n", (unsigned long)ADC_value);
-      HAL_UART_Transmit(&huart2, (uint8_t *)str, (uint16_t)length, 1000);
+      HAL_UART_Transmit(&huart2, (uint8_t *)"ADC timeout\r\n", 13, 1000);
+      HAL_Delay(500);
+      continue;
     }
+
+    ADC_value = HAL_ADC_GetValue(&hadc1);
+    int length = sprintf(str, "%lu\r\n", (unsigned long)ADC_value);
+    HAL_UART_Transmit(&huart2, (uint8_t *)str, (uint16_t)length, 1000);
 
     HAL_Delay(500);
   }

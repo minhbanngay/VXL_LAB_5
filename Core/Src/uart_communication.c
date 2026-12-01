@@ -1,4 +1,4 @@
-#include "uart_fsm.h"
+#include "uart_communication.h"
 #include "global.h"
 #include <stdio.h>
 
